@@ -25,12 +25,12 @@ test('a target that fails to cover fees remains a visible loss',()=>{
   assert.equal(scenario({...base,fees:25}).upside,-5);
 });
 
-function app(hash=''){
+function app(hash='', storage={}){
   const elements=new Map(),sections=['work','markets','assistant','paper','shops','imports'].map(id=>({id,hidden:false}));
-  function node(tag){return {tag,value:'',children:[],classList:{toggle(){}},append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items},set textContent(v){this.text=v;this.children=[]},get textContent(){return this.text||''}}}
+  function node(tag){return {tag,value:'',children:[],classList:{toggle(){}},setAttribute(key,value){this[key]=value},append(...items){this.children.push(...items)},replaceChildren(...items){this.children=items},set textContent(v){this.text=v;this.children=[]},get textContent(){return this.text||''}}}
   const get=id=>{if(!elements.has(id))elements.set(id,sections.find(s=>s.id===id)||node('div'));return elements.get(id)};
   let requests=0;
-  const context={document:{getElementById:get,createElement:node,querySelectorAll:q=>q==='main section'?sections:[]},location:{hash},localStorage:{getItem(){return null}},window:{addEventListener(){}},MarketplaceRisk:{scenario},fetch(){requests++;return Promise.reject(Error('offline'))},AbortSignal,alert(){}};
+  const context={document:{getElementById:get,createElement:node,querySelectorAll:q=>q==='main section'?sections:[]},location:{hash},localStorage:{getItem(key){return JSON.stringify(storage[key])}},window:{addEventListener(){}},MarketplaceRisk:{scenario},fetch(){requests++;return Promise.reject(Error('offline'))},AbortSignal,alert(){}};
   vm.runInNewContext(fs.readFileSync(require.resolve('../dist/app.js'),'utf8'),context);
   return {get,sections,requests,context};
 }
@@ -49,4 +49,52 @@ test('planner UI submits short risk sizing and clears stale results',()=>{
   get('plan').oninput();assert.match(get('analysis').textContent,/Inputs changed/);
   get('stop').value='90';get('plan').onsubmit({preventDefault(){}});
   assert.match(get('analysis').textContent,/stop on the loss side/);
+});
+
+test('risk sizing avoids intermediate overflow for a representable scenario', () => {
+  const s = scenario({entry:1, stop:0.5, target:2, balance:1e308, risk:10});
+  assert.ok(Math.abs(s.budget / 1e307 - 1) <= Number.EPSILON);
+  assert.equal(s.units, s.budget / 0.5);
+});
+
+test('risk sizing bypasses native units validation until manual sizing resumes', () => {
+  const {get} = app('#assistant');
+  get('units').value = '-1';
+  get('balance').value = '1000';
+  get('risk').value = '1';
+  get('plan').oninput();
+  assert.equal(get('units').disabled, true);
+  get('risk').value = '';
+  get('plan').oninput();
+  assert.equal(get('units').disabled, false);
+});
+
+test('target at break-even covers fees without reporting a loss', () => {
+  const {get} = app('#assistant');
+  for (const [key,value] of Object.entries({...base, side:'long', fees:20})) {
+    get(key === 'side' ? 'plan-side' : key).value = String(value);
+  }
+  get('plan').onsubmit({preventDefault() {}});
+  const output = get('analysis').children.map(n => n.textContent).join('\n');
+  assert.match(output, /Net result at your target: 0/);
+  assert.doesNotMatch(output, /does not cover/);
+});
+
+test('chart code runs in a fixed external frame', () => {
+  const {get} = app();
+  const chart = get('chart').children;
+  const frame = chart.find(n => n.tag === 'iframe');
+  assert.equal(new URL(frame.src).origin, 'https://www.tradingview-widget.com');
+  assert.equal(frame.sandbox, 'allow-scripts allow-same-origin');
+  assert.equal(frame.referrerPolicy, 'no-referrer');
+  assert.equal(chart.some(n => n.tag === 'script'), false);
+});
+
+test('malformed saved data does not prevent navigation or hide valid captures', () => {
+  const record = {format:'marketplace-reader-v1',kind:'Market',title:'Quote',text:'Test',
+    source:'https://example.org/',capturedAt:'2026-12-09T12:00:00Z'};
+  const {get} = app('', {'mp.watch':{},'mp.captures':[null,{},record]});
+  assert.equal(get('chart').children[0].textContent, 'NASDAQ:AAPL');
+  assert.equal(get('captures').children.length, 1);
+  assert.equal(app('#imports', {'mp.captures':{}}).get('imports').hidden, false);
 });

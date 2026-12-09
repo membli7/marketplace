@@ -10,7 +10,7 @@
     let budget=null;
     if(balance!==undefined||risk!==undefined){
       if(!Number.isFinite(balance)||balance<=0||!Number.isFinite(risk)||risk<=0||risk>100)throw Error('Enter a positive account balance and risk percentage up to 100, or leave both blank.');
-      budget=balance*risk/100;
+      budget=risk>=1 ? balance*(risk/100) : balance*risk/100;
       if(budget<=fees)throw Error('The risk budget must exceed total fees.');
       units=(budget-fees)/distance;
     }

@@ -99,3 +99,18 @@ Follow-up in an isolated Chromium profile:
 - The browser served branch files at the manifest's allowed HTTPS origin for
   the receive check. Localhost showed the expected fallback. No deployment
   was performed.
+
+## Real-use considerations
+
+Marketplace supports personal research, scenario planning and paper replay.
+The chart runs in a separate TradingView origin. Chart prices can be delayed,
+and replay uses historical candles with modeled execution costs. Verify the
+symbol, timestamp, OCR figures and order details against your own source
+before acting on them.
+
+Saved captures persist in the current browser profile until removed or site
+data is cleared. Use a trusted profile, share only the intended tab and remove
+private information in Reader before sending. The Reader makes the reviewed
+record available to the allowed Marketplace origin for 15 minutes. Production
+hosting controls and the bundled OCR dependencies require separate review
+before handling sensitive records.
