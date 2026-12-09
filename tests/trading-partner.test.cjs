@@ -20,19 +20,32 @@ function element(_tag, textContent = '') {
   };
 }
 
-async function askForSpread(screenText) {
+async function askForSpread(screenText, question='What is the spread?', LanguageModel) {
   const fields = new Map();
   const $ = id => {
     if (!fields.has(id)) fields.set(id, element('div'));
     return fields.get(id);
   };
   // Exercise the actual UI handler in a browser with no on-device AI.
-  vm.runInNewContext(partner, {$, node: element, navigator: {}, window: {addEventListener() {}}});
+  vm.runInNewContext(partner, {$, node: element, navigator: {}, LanguageModel, setTimeout:fn=>setTimeout(fn,1), clearTimeout, MarketplaceRisk:require('../dist/risk-engine'), window: {addEventListener() {}}});
   $('evidence').value = screenText;
-  $('question').value = 'What is the spread?';
+  $('question').value = question;
   await $('askpartner').onsubmit({preventDefault() {}});
+  assert.equal($('askpartner').querySelector('button').disabled,false);
   return $('dialogue').children[0].children[1].textContent;
 }
+
+test('screen review uses the shared risk engine for entry, stop and target',async()=>{
+  assert.match(await askForSpread('Entry: 100 Stop: 95 Target: 110','What is my risk?'),/downside is 5 per unit and the upside is 10/);
+  assert.match(await askForSpread('Entry: 100 Stop: 105 Target: 110','What is my risk?'),/stop must be below entry/);
+});
+
+test('unresponsive on-device AI falls back to the local quote review',async()=>{
+  assert.match(await askForSpread('Bid: 99 Ask: 100','What is the spread?',{availability:()=>new Promise(()=>{})}),/spread is 1 per unit/);
+  let destroyed=false;
+  assert.match(await askForSpread('Bid: 99 Ask: 100','What is the spread?',{availability:async()=> 'available',create:async()=>({prompt:()=>new Promise(()=>{}),destroy(){destroyed=true;}})}),/spread is 1 per unit/);
+  assert.equal(destroyed,true);
+});
 
 const good = [
   ['sentence punctuation', 'Bid: 99.8. Ask: 100.2.', /spread is 0\.4 per unit/],

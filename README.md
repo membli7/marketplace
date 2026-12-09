@@ -50,3 +50,34 @@ Before publication, check desktop/mobile navigation, long and short planner form
 the chart provider, synthetic and Coinbase replays, job listings, OCR permissions
 and extension imports in a real browser. Automated tests cover calculation and
 handler behavior, not live provider availability or browser rendering.
+
+## Acceptance checks — 9 December 2026
+
+Tested locally in Chrome before pushing the development branch:
+
+- Default markets route and embedded TradingView AAPL chart rendered, including
+  the provider's delayed-data label. TradingView logged a 403 for its support
+  endpoint; this did not prevent the chart from loading.
+- Long and short risk-sized forms returned 1.6 units and a modeled loss of 10
+  for a 1,000 balance, 1% budget, 5 price-unit stop distance and 2 total fees.
+- Coinbase BTC fixed history and ETH latest closed bars each returned 864 bars
+  and completed replay. Synthetic replay, previous-bar navigation and fills-only
+  filtering also worked.
+- Greenhouse Wikimedia listings and full job requirements loaded. Shopping
+  links incorporated the entered search term.
+- Screen-review rendering was checked at a 390 × 844 viewport. The viewport
+  override was reset after checking.
+- Fixed the assistant's reference to the removed legacy planner function.
+  Confirmed the entry/stop/target response in the browser.
+- Observed an on-device AI request remain pending. Added an eight-second timeout
+  that falls back to local review and destroys the model. Browser verification
+  confirmed a response and re-enabled submission after the timeout.
+- All 31 automated tests pass, including both assistant regression paths.
+
+Limitations: screenshot OCR and file imports were not verified end to end because
+the browser automation extension lacked file-URL access and the native picker
+fallback was unavailable. Screen capture permission was not exercised. Direct
+reader transfer is restricted by the extension manifest to the hosted production
+origin; localhost correctly showed the installation/file-import fallback. No
+extension permissions, production settings or hosting configuration were changed.
+These remaining checks are required before deployment. No deployment was performed.
