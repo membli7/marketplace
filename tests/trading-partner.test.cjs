@@ -17,22 +17,40 @@ function element(_tag, textContent = '') {
     replaceChildren(...children) { this.children = children; },
     querySelector() { return this.submitButton ||= element('button'); },
     focus() {},
+    removeAttribute(name) { delete this[name]; },
   };
 }
 
-async function askForSpread(screenText) {
+function partnerUI(overrides = {}) {
   const fields = new Map();
   const $ = id => {
     if (!fields.has(id)) fields.set(id, element('div'));
     return fields.get(id);
   };
-  // Exercise the actual UI handler in a browser with no on-device AI.
-  vm.runInNewContext(partner, {$, node: element, navigator: {}, window: {addEventListener() {}}});
+  vm.runInNewContext(partner, {$, node: element, navigator: {}, setTimeout:fn=>setTimeout(fn,1), clearTimeout, MarketplaceRisk:require('../dist/risk-engine'), window: {addEventListener() {}}, ...overrides});
+  return $;
+}
+
+async function askForSpread(screenText, question='What is the spread?', LanguageModel) {
+  const $ = partnerUI({LanguageModel});
   $('evidence').value = screenText;
-  $('question').value = 'What is the spread?';
+  $('question').value = question;
   await $('askpartner').onsubmit({preventDefault() {}});
+  assert.equal($('askpartner').querySelector('button').disabled,false);
   return $('dialogue').children[0].children[1].textContent;
 }
+
+test('screen review uses the shared risk engine for entry, stop and target',async()=>{
+  assert.match(await askForSpread('Entry: 100 Stop: 95 Target: 110','What is my risk?'),/downside is 5 per unit and the upside is 10/);
+  assert.match(await askForSpread('Entry: 100 Stop: 105 Target: 110','What is my risk?'),/opposite sides of entry/);
+});
+
+test('unresponsive on-device AI falls back to the local quote review',async()=>{
+  assert.match(await askForSpread('Bid: 99 Ask: 100','What is the spread?',{availability:()=>new Promise(()=>{})}),/spread is 1 per unit/);
+  let destroyed=false;
+  assert.match(await askForSpread('Bid: 99 Ask: 100','What is the spread?',{availability:async()=> 'available',create:async()=>({prompt:()=>new Promise(()=>{}),destroy(){destroyed=true;}})}),/spread is 1 per unit/);
+  assert.equal(destroyed,true);
+});
 
 const good = [
   ['sentence punctuation', 'Bid: 99.8. Ask: 100.2.', /spread is 0\.4 per unit/],
@@ -64,3 +82,100 @@ for (const [name, quote] of bad) {
   });
 }
 
+
+test('reviews short geometry and preserves small nonzero price moves', async () => {
+  assert.match(await askForSpread('Entry: 100 Stop: 105 Target: 90', 'Risk?'),
+    /short setup.*downside is 5 per unit and the upside is 10/);
+  assert.match(await askForSpread('Bid: 0.00000001 Ask: 0.00000002'), /spread is 1e-8 per unit/);
+});
+
+function mediaStream() {
+  const track = {stopped: false, stop() { this.stopped = true; }};
+  return {track, getTracks: () => [track], getVideoTracks: () => [track]};
+}
+
+test('stopping sharing discards both a pending read and an outstanding picker', async () => {
+  const active = mediaStream(), replacement = mediaStream();
+  const picker = Promise.withResolvers(), recognition = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  let next = active;
+  const $ = partnerUI({
+    navigator: {mediaDevices: {getDisplayMedia: () => next}},
+    document: {createElement: () => ({getContext: () => ({drawImage() {}})})},
+    location: {href:'http://localhost/'}, URL,
+    Tesseract: {createWorker: async () => ({recognize() { started.resolve(); return recognition.promise; }})}
+  });
+  await $('share').onclick();
+  $('screenview').videoWidth = $('screenview').videoHeight = 100;
+  $('evidence').value = 'Reviewed quote';
+  const reading = $('frame').onclick();
+  await started.promise;
+  next = picker.promise;
+  const selecting = $('share').onclick();
+  $('endshare').onclick();
+  recognition.resolve({data:{text:'Superseded'}});
+  picker.resolve(replacement);
+  await Promise.all([reading, selecting]);
+  assert.equal(active.track.stopped, true);
+  assert.equal(replacement.track.stopped, true);
+  assert.equal($('screenview').srcObject, null);
+  assert.equal($('evidence').value, 'Reviewed quote');
+  assert.equal($('screenstatus').textContent, 'Sharing stopped.');
+});
+
+test('clearing the session during model creation prevents a stale prompt', async () => {
+  const creating = Promise.withResolvers(), started = Promise.withResolvers();
+  let prompted = false, destroyed = false;
+  const $ = partnerUI({LanguageModel: {
+    availability: async () => 'available',
+    create() { started.resolve(); return creating.promise; }
+  }});
+  $('evidence').value = 'Cleared quote';
+  const asking = $('askpartner').onsubmit({preventDefault() {}});
+  await started.promise;
+  $('clearpartner').onclick();
+  creating.resolve({prompt() { prompted = true; }, destroy() { destroyed = true; }});
+  await asking;
+  assert.equal(prompted, false);
+  assert.equal(destroyed, true);
+  assert.equal($('dialogue').children.length, 0);
+});
+
+test('canceling a replacement picker leaves the current share visibly active', async () => {
+  const active = mediaStream();
+  let choose = async () => active;
+  const $ = partnerUI({navigator:{mediaDevices:{getDisplayMedia: () => choose()}}});
+  await $('share').onclick();
+  choose = async () => { throw Error('Picker canceled'); };
+  await $('share').onclick();
+  assert.equal($('screenview').srcObject, active);
+  assert.match($('screenstatus').textContent, /previous share is still active/);
+  const replacement = mediaStream();
+  choose = async () => replacement;
+  await $('share').onclick();
+  active.track.onended();
+  assert.equal($('screenview').srcObject, replacement);
+  assert.equal(replacement.track.stopped, false);
+});
+
+test('a stalled OCR read releases its worker and permits a fresh read', async () => {
+  let created = 0, terminated = 0;
+  const $ = partnerUI({
+    document: {createElement: () => ({getContext: () => ({drawImage() {}})})},
+    location: {href: 'http://localhost/'}, URL,
+    Tesseract: {createWorker: async () => {
+      const first = ++created === 1;
+      return {
+        recognize: () => first ? new Promise(() => {}) : Promise.resolve({data:{text:'Fresh quote'}}),
+        terminate: () => { terminated++; }
+      };
+    }}
+  });
+  $('screenview').videoWidth = $('screenview').videoHeight = 100;
+  await $('frame').onclick();
+  assert.equal(terminated, 1);
+  assert.equal($('frame').disabled, false);
+  await $('frame').onclick();
+  assert.equal(created, 2);
+  assert.equal($('evidence').value, 'Fresh quote');
+});
