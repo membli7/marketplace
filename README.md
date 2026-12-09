@@ -85,12 +85,17 @@ Follow-up after the user enabled file-URL access for the browser automation exte
 - Imported 430 synthetic OHLC bars from CSV. Replay completed with the same
   +6.95% strategy result as the built-in synthetic dataset.
 
-Remaining: screen capture reached Chrome's tab-selection dialog, but sharing
-was not confirmed. Browser access then became unavailable to this chat. Direct
-reader transfer is also unverified and is restricted by the extension manifest
-to the hosted production origin; localhost correctly showed the installation/
-file-import fallback. Reader installation/enabled status has not been confirmed.
-Resume with the test-only quote tab, verify frame reading and stopping sharing,
-then verify the reader's reviewed transfer using test data. These checks remain
-required before deployment. No production or hosting configuration was changed,
-and no deployment was performed.
+Follow-up in an isolated Chromium profile:
+
+- Shared a synthetic quote tab using automated tab selection. Reading the live
+  video frame returned `TEST QUOTE`, bid `99.80` and ask `100.20`.
+- Stopped sharing during a second, deliberately delayed frame read. The video
+  track ended, the preview detached, and the capture controls closed. The
+  previous quote and stopped status survived completion of the pending read.
+- Loaded the extension from the distributed Reader ZIP. Its toolbar popup
+  captured the quote and omitted the source URL's query string. Edited the
+  title and text, selected Market, and sent it to Marketplace. The imports
+  page showed the edited text for review. Saving persisted it across reload.
+- The browser served branch files at the manifest's allowed HTTPS origin for
+  the receive check. Localhost showed the expected fallback. No deployment
+  was performed.

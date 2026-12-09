@@ -4,6 +4,8 @@
   const status = $('screenstatus'), frame = $('frame'), ask = $('askpartner');
   let stream, photo, worker, session = 0, reading = 0, history = [];
   function stopMedia() {
+    reading++;
+    frame.disabled = false;
     if (stream) for (const track of stream.getTracks()) track.stop();
     stream = null;
     video.srcObject = null;
@@ -15,13 +17,11 @@
   }
   function resetSource() {
     session++;
-    reading++;
     stopMedia();
     evidence.value = '';
     history = [];
     $('dialogue').replaceChildren();
     ask.querySelector('button').disabled = false;
-    frame.disabled = false;
   }
   const canShare = !!navigator.mediaDevices?.getDisplayMedia;
   $('share').hidden = !canShare;
