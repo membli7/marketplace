@@ -111,6 +111,52 @@ before acting on them.
 Saved captures persist in the current browser profile until removed or site
 data is cleared. Use a trusted profile, share only the intended tab and remove
 private information in Reader before sending. The Reader makes the reviewed
-record available to the allowed Marketplace origin for 15 minutes. Production
-hosting controls and the bundled OCR dependencies require separate review
-before handling sensitive records.
+record available to the allowed Marketplace origin for 15 minutes.
+
+### Sensitive-record review (9 December 2026)
+
+Keep sensitive records off the current production site pending verification of
+its effective signed-in audience, editor privileges, hosting logs and retention.
+The operator also needs to verify signed-in response controls and the exact
+release before approving a sensitive-data use case.
+
+- The Sites control plane reported an active site and external visitor invites
+  disabled. It returned no effective access policy or user role for this review.
+- Read-only HTTPS GETs without credentials returned 401 for the homepage,
+  app script, OCR worker and Reader ZIP. Each response included
+  `Cache-Control: no-store` and `Referrer-Policy: no-referrer`. These were
+  authentication responses. The checks did not establish headers on signed-in
+  pages or whether authorized users meet a particular organization's policy.
+- On this branch, a document content policy restricts scripts to the site,
+  permits WebAssembly and OCR workers, and limits external frames and fetches
+  to the configured providers. Document controls cannot set hosting log
+  retention, HSTS or the response-header-only framing policy.
+- The app passes a browser-rendered canvas to its OCR worker. It uses a fixed
+  English model, reads its assets locally, disables the OCR library's model
+  cache, and releases the worker on session reset. In two synthetic Chromium
+  sessions all observed HTTP requests were same-origin GETs. Clear stopped
+  each worker, cleared the text and released the preview. This test covered
+  screenshot OCR. Reader Save deliberately persists its record in local storage.
+- The review used synthetic records. This PR has not been deployed.
+
+### OCR inventory
+
+| Browser asset | Pinned npm release and upstream file |
+| --- | --- |
+| Client, worker and corresponding license notices | `tesseract.js@7.0.0`, `dist/` |
+| Embedded WebAssembly LSTM core | `tesseract.js-core@7.0.0`, `tesseract-core-lstm.wasm.js` |
+| English model | `@tesseract.js-data/eng@1.0.0`, `4.0.0_best_int/eng.traineddata.gz` |
+
+The review checked npm archive integrity before extracting the files. The
+automated suite compares the vendored bytes to their SHA-256 digests, and
+the page pins the client script with Subresource Integrity. Preserve upstream
+bytes when updating and rerun real browser recognition with external requests
+blocked.
+
+OSV returned no entries for these three exact npm versions on the review date.
+The WebAssembly build also contains native code. The core release pins a
+Tesseract fork at `2a9c1c49c360462733c386d2a44fcd22c4e21411`; coverage of upstream
+native security fixes has not been established. The application accepts a
+bundled model only. Follow native advisories as well as npm disclosures.
+[Core source inventory](https://github.com/naptha/tesseract.js-core/tree/v7.0.0/third_party)
+and [native engine advisories](https://github.com/tesseract-ocr/tesseract/security/advisories).

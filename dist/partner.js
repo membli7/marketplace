@@ -19,6 +19,10 @@
   function resetSource() {
     session++;
     stopMedia();
+    const previousWorker = worker;
+    worker = null;
+    previousWorker?.then(engine => engine.terminate()).catch(() => {});
+    $('question').value = '';
     evidence.value = '';
     history = [];
     $('dialogue').replaceChildren();
@@ -59,11 +63,16 @@
       canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
       canvas.getContext('2d').drawImage(source,0,0,canvas.width,canvas.height);
       status.textContent = 'Reading the frame on this device…';
-      if (!worker) worker = Tesseract.createWorker('eng',1,{
-        workerPath:new URL('ocr/worker.min.js',location.href).href,
-        corePath:new URL('ocr/tesseract-core-lstm.wasm.js',location.href).href,
-        langPath:new URL('ocr/',location.href).href
-      }).catch(err => {worker = null; throw err;});
+      if (!worker) {
+        const pending = Tesseract.createWorker('eng',1,{
+          workerPath:new URL('ocr/worker.min.js',location.href).href,
+          corePath:new URL('ocr/tesseract-core-lstm.wasm.js',location.href).href,
+          langPath:new URL('ocr/',location.href).href,
+          cacheMethod:'none'
+        });
+        worker = pending;
+        pending.catch(() => { if (worker === pending) worker = null; });
+      }
       const engine = await worker;
       if (token !== reading) return;
       const result = await engine.recognize(canvas);
