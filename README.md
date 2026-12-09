@@ -141,31 +141,33 @@ release before approving a sensitive-data use case.
 
 ### OCR inventory
 
-| Browser asset | Pinned npm release and upstream file |
+| Browser asset | Source |
 | --- | --- |
 | Client, worker and corresponding license notices | `tesseract.js@7.0.0`, `dist/` |
-| Embedded WebAssembly LSTM core | `tesseract.js-core@7.0.0`, `tesseract-core-lstm.wasm.js` |
+| Embedded WebAssembly LSTM core | Rebuilt from `tesseract.js-core` v7.0.0 with both native patches below |
 | English model | `@tesseract.js-data/eng@1.0.0`, `4.0.0_best_int/eng.traineddata.gz` |
 
-The review checked npm archive integrity before extracting the files. The
-automated suite compares the vendored bytes to their SHA-256 digests, and
-the page pins the client script with Subresource Integrity. Preserve upstream
-bytes when updating and rerun real browser recognition with external requests
-blocked.
+The automated suite compares the vendored OCR files to their SHA-256 digests.
+The page pins the client script with Subresource Integrity. Rerun browser
+screenshot and tab capture OCR with external requests blocked after a core update.
 
-OSV returned no entries for these three exact npm versions on the review date.
-The WebAssembly build also contains native code. The core release pins a
-Tesseract fork at `2a9c1c49c360462733c386d2a44fcd22c4e21411`. Source comparison confirmed that two
-fixes shipped in native Tesseract 5.5.5 are absent from this fork. The original
-statements remain in both files and the upstream corrections are absent:
-[layout arithmetic](https://github.com/tesseract-ocr/tesseract/commit/023f16ea031859d4f716e61edffed79d3ad857b5)
-and [underline detection termination](https://github.com/tesseract-ocr/tesseract/commit/9d6a2471b4f918cf49b3d901d17782dd8ee363e4).
-A 45-second application timeout bounds a stalled read and allows retry.
-A patched browser core and verification of its native revision are still
-required before approving sensitive-record OCR. This finding applies to the
-branch bundle; the exact deployed bytes require authenticated verification.
-[Core source inventory](https://github.com/naptha/tesseract.js-core/tree/v7.0.0/third_party)
-and [native engine advisories](https://github.com/tesseract-ocr/tesseract/security/advisories).
+The branch core retains the Tesseract.js fork at
+`2a9c1c49c360462733c386d2a44fcd22c4e21411` and applies two fixes from native
+Tesseract 5.5.5. [Layout arithmetic](https://github.com/tesseract-ocr/tesseract/commit/023f16ea031859d4f716e61edffed79d3ad857b5) ·
+[Underline detection termination](https://github.com/tesseract-ocr/tesseract/commit/9d6a2471b4f918cf49b3d901d17782dd8ee363e4)
+
+To rebuild, use Linux with Emscripten 4.0.15, Java, CMake, Make, Autoconf,
+Automake, Libtool and pkg-config. Start with a fresh checkout of the upstream
+core. The script verifies source revisions and both patches, builds the portable
+LSTM target and checks the linker map for both patched functions.
+
+```sh
+git clone --recursive --branch v7.0.0 https://github.com/naptha/tesseract.js-core.git /tmp/tesseract-core
+bash scripts/rebuild-ocr-core.sh /tmp/tesseract-core /tmp/tesseract-core-lstm.wasm.js
+```
+
+The 45-second application timeout still bounds a stalled read and allows retry.
+The exact deployed bundle requires authenticated verification.
 
 For the hosting review, the Site owner can inspect Share → Who has access.
 A workspace administrator can resolve group membership and workspace-wide
