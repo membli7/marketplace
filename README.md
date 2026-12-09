@@ -74,10 +74,23 @@ Tested locally in Chrome before pushing the development branch:
   confirmed a response and re-enabled submission after the timeout.
 - All 31 automated tests pass, including both assistant regression paths.
 
-Limitations: screenshot OCR and file imports were not verified end to end because
-the browser automation extension lacked file-URL access and the native picker
-fallback was unavailable. Screen capture permission was not exercised. Direct
-reader transfer is restricted by the extension manifest to the hosted production
-origin; localhost correctly showed the installation/file-import fallback. No
-extension permissions, production settings or hosting configuration were changed.
-These remaining checks are required before deployment. No deployment was performed.
+Follow-up after the user enabled file-URL access for the browser automation extension:
+
+- Uploaded a generated test PNG. Local OCR extracted `TEST QUOTE` and the correct
+  `Bid: 99.80 Ask: 100.20` values.
+- Imported a test Marketplace Reader JSON capture, reviewed it, saved it, and
+  confirmed it remained present after reloading the page.
+- Imported an invalid JSON record and verified the error message appeared while
+  the previously saved capture remained intact.
+- Imported 430 synthetic OHLC bars from CSV. Replay completed with the same
+  +6.95% strategy result as the built-in synthetic dataset.
+
+Remaining: screen capture reached Chrome's tab-selection dialog, but sharing
+was not confirmed. Browser access then became unavailable to this chat. Direct
+reader transfer is also unverified and is restricted by the extension manifest
+to the hosted production origin; localhost correctly showed the installation/
+file-import fallback. Reader installation/enabled status has not been confirmed.
+Resume with the test-only quote tab, verify frame reading and stopping sharing,
+then verify the reader's reviewed transfer using test data. These checks remain
+required before deployment. No production or hosting configuration was changed,
+and no deployment was performed.
