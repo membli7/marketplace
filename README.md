@@ -155,8 +155,24 @@ blocked.
 
 OSV returned no entries for these three exact npm versions on the review date.
 The WebAssembly build also contains native code. The core release pins a
-Tesseract fork at `2a9c1c49c360462733c386d2a44fcd22c4e21411`; coverage of upstream
-native security fixes has not been established. The application accepts a
-bundled model only. Follow native advisories as well as npm disclosures.
+Tesseract fork at `2a9c1c49c360462733c386d2a44fcd22c4e21411`. Source comparison confirmed that two
+fixes shipped in native Tesseract 5.5.5 are absent from this fork. The original
+statements remain in both files and the upstream corrections are absent:
+[layout arithmetic](https://github.com/tesseract-ocr/tesseract/commit/023f16ea031859d4f716e61edffed79d3ad857b5)
+and [underline detection termination](https://github.com/tesseract-ocr/tesseract/commit/9d6a2471b4f918cf49b3d901d17782dd8ee363e4).
+A 45-second application timeout bounds a stalled read and allows retry.
+A patched browser core and verification of its native revision are still
+required before approving sensitive-record OCR. This finding applies to the
+branch bundle; the exact deployed bytes require authenticated verification.
 [Core source inventory](https://github.com/naptha/tesseract.js-core/tree/v7.0.0/third_party)
 and [native engine advisories](https://github.com/tesseract-ocr/tesseract/security/advisories).
+
+For the hosting review, the Site owner can inspect Share → Who has access.
+A workspace administrator can resolve group membership and workspace-wide
+privileges. The Worker log API returned “Sites project not found” for the
+reviewing account. That result establishes neither absence of logs nor their
+retention period. Request a written statement of logged fields, access,
+export and deletion periods from the host through the workspace administrator.
+An authorized ordinary viewer can verify the final HTML response headers in
+the browser Network panel. Use the successful document response and redact
+cookies and tokens from any evidence.

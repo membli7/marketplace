@@ -73,9 +73,23 @@
         worker = pending;
         pending.catch(() => { if (worker === pending) worker = null; });
       }
-      const engine = await worker;
-      if (token !== reading) return;
-      const result = await engine.recognize(canvas);
+      const activeWorker = worker;
+      let timer;
+      const recognition = activeWorker.then(engine => {
+        if (token === reading) return engine.recognize(canvas);
+      });
+      let result;
+      try {
+        result = await Promise.race([recognition, new Promise((_, reject) => {
+          timer = setTimeout(() => {
+            if (worker === activeWorker && token === reading) {
+              worker = null;
+              activeWorker.then(engine => engine.terminate()).catch(() => {});
+            }
+            reject(new Error('OCR timeout'));
+          }, 45000);
+        })]);
+      } finally { clearTimeout(timer); }
       if (token !== reading) return;
       evidence.value = result.data.text.trim().slice(0,10000);
       status.textContent = evidence.value ? 'Frame read at '+new Date().toLocaleTimeString()+'. Check the labels and figures, then ask your question.' : 'No readable text found. Zoom in on the quote or paste its labels below.';

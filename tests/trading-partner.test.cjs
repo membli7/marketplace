@@ -157,3 +157,25 @@ test('canceling a replacement picker leaves the current share visibly active', a
   assert.equal($('screenview').srcObject, replacement);
   assert.equal(replacement.track.stopped, false);
 });
+
+test('a stalled OCR read releases its worker and permits a fresh read', async () => {
+  let created = 0, terminated = 0;
+  const $ = partnerUI({
+    document: {createElement: () => ({getContext: () => ({drawImage() {}})})},
+    location: {href: 'http://localhost/'}, URL,
+    Tesseract: {createWorker: async () => {
+      const first = ++created === 1;
+      return {
+        recognize: () => first ? new Promise(() => {}) : Promise.resolve({data:{text:'Fresh quote'}}),
+        terminate: () => { terminated++; }
+      };
+    }}
+  });
+  $('screenview').videoWidth = $('screenview').videoHeight = 100;
+  await $('frame').onclick();
+  assert.equal(terminated, 1);
+  assert.equal($('frame').disabled, false);
+  await $('frame').onclick();
+  assert.equal(created, 2);
+  assert.equal($('evidence').value, 'Fresh quote');
+});
