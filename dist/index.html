@@ -1,0 +1,85 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Marketplace | Work & markets</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="paper.css"></head><body><header><span class="brand"><b>m.</b> Marketplace</span><span class="desk">Personal workspace</span></header><div class="shell"><nav aria-label="Main menu"><small>MAIN MENU</small><a href="#work">Find work</a><a href="#markets">Stock exchange</a><a href="#assistant">Trading assistant</a><a href="#paper">Paper desk</a><a href="#shops">Shopping search</a><a href="#imports">Browser imports</a></nav><main>
+<section id="work"><small>OPPORTUNITIES</small><h1>Find work<span>.</span></h1><p>Explore employer listings and read the full posting before you apply.</p><div class="bar"><label>Employer<select id="employer"><option value="wikimedia">Wikimedia Foundation</option><option value="canonical">Canonical</option></select></label><label>Search jobs<input id="query" placeholder="Title, department or location"></label><button id="refresh">Check openings</button></div><p id="jobstatus" role="status"></p><div id="jobs"></div><div id="detail"></div><p><a id="board" target="_blank" rel="noopener">Visit employer job board</a></p></section>
+<section id="markets" hidden><small>MARKET DESK</small><h1>Stock exchange<span>.</span></h1><p>Follow exchange-listed symbols and open their charts.</p><form id="addstock" class="bar"><label>Exchange and ticker<input id="ticker" required placeholder="NASDAQ:MSFT" pattern="[A-Za-z0-9_]+:[A-Za-z0-9._!-]+"></label><button>Add to watchlist</button></form><div id="watch" class="chips"></div><div id="chart"></div></section>
+<section id="assistant" hidden><small>TRADE PLANNING</small><h1>Trading assistant<span>.</span></h1><p>Review a market screen with your trading partner and work out what to check next.</p>
+<article class="partner"><h2>Screen review</h2><p>Share a market tab or choose a screenshot. Review one frame at a time. Images and extracted text stay in this browser.</p>
+<div class="partner-actions"><button id="share">Share a tab or screen</button><label class="upload">Choose screenshot<input id="screenfile" type="file" accept="image/*"></label><button id="endshare" hidden>Stop sharing</button></div>
+<video id="screenview" autoplay playsinline muted hidden></video><img id="still" hidden alt="Screenshot selected for review">
+<button id="frame" hidden>Read current frame</button><p id="screenstatus" role="status"></p>
+<label for="evidence">Screen text</label><textarea id="evidence" rows="4" maxlength="10000" placeholder="Read a frame, choose a screenshot, or paste the quote and its labels here. Correct any misread figures."></textarea>
+<div id="dialogue" role="log" aria-label="Conversation"></div><form id="askpartner"><label for="question">Ask your trading partner</label><input id="question" maxlength="600" placeholder="What should I check before entering?"><button>Ask partner</button></form>
+<button class="quiet" id="clearpartner">Clear session</button></article><h2>Long-position planner</h2><p>Model a long position before placing an order. Enter prices and fees in the same currency.</p><form id="plan" class="bar"></form><article id="analysis" aria-live="polite">Enter a trade to calculate its break-even price, planned downside and upside.</article></section>
+<section id="paper" hidden aria-labelledby="pd-title">
+  <div class="pd-intro">
+    <div><small>MARKETPLACE RESEARCH</small><h1 id="pd-title">Paper desk<span>.</span></h1><p>Put a trading idea on trial. Replay real prices, see why it traded or passed, and compare it with simply holding.</p></div>
+    <strong class="pd-badge">SIMULATION ONLY</strong>
+  </div>
+  <div class="pd-shell">
+    <aside class="pd-box pd-controls" aria-label="Replay setup">
+      <h2>Replay setup</h2>
+      <form id="pd-form">
+        <label>Data source<select id="pd-source"><option value="BTC-USD">BTC–USD · Coinbase history</option><option value="ETH-USD">ETH–USD · Coinbase history</option><option value="rolling-BTC-USD">BTC–USD · latest closed bars</option><option value="rolling-ETH-USD">ETH–USD · latest closed bars</option><option value="practice">Synthetic practice data</option><option value="csv" hidden disabled>Imported CSV</option></select></label>
+        <label>Strategy<select id="pd-mode"><option value="adaptive">Trend + range</option><option value="trend">Trend only</option></select></label>
+        <div class="pd-fields">
+          <label>Starting cash, USD<input id="pd-capital" type="number" min="1" max="10000000" step="any" value="1000" required></label>
+          <label>Position cap, %<input id="pd-allocation" type="number" min="1" max="100" step="any" value="25" required></label>
+          <label>Fee per fill, bps<input id="pd-fee" type="number" min="0" max="500" step="any" value="10" required></label>
+          <label>Slippage, bps<input id="pd-slip" type="number" min="0" max="500" step="any" value="5" required></label>
+        </div>
+        <details><summary>Risk controls</summary>
+          <div class="pd-fields">
+            <label>Close-based stop, %<input id="pd-stop" type="number" min=".1" max="30" step="any" value="1.5" required></label>
+            <label>Drawdown pause, %<input id="pd-halt" type="number" min=".2" max="90" step="any" value="6" required></label>
+          </div>
+        </details>
+        <button type="submit" id="pd-run">Run replay</button>
+      </form>
+      <div class="pd-import"><label for="pd-file">Import candle CSV</label><input id="pd-file" type="file" accept=".csv,text/csv" aria-describedby="pd-csv-help"><p id="pd-csv-help">UTC time, open, high, low, close. At least 34 bars, oldest first. The file stays in this browser.</p></div>
+    </aside>
+    <div class="pd-results">
+      <p id="pd-status" class="pd-status" role="status">Loading the replay desk…</p>
+      <div id="pd-dataset" class="pd-data"></div>
+      <div id="pd-results" hidden>
+        <div class="pd-metrics">
+          <div class="pd-box"><span>Strategy return</span><strong id="pd-return"></strong><small id="pd-equity"></small></div>
+          <div class="pd-box"><span>Buy &amp; hold</span><strong id="pd-bench"></strong><small id="pd-bench-detail">Same position cap</small></div>
+          <div class="pd-box"><span>Max drawdown</span><strong id="pd-dd"></strong><small>From a prior equity peak</small></div>
+          <div class="pd-box"><span>Closed trades</span><strong id="pd-trades"></strong><small id="pd-wins"></small></div>
+        </div>
+        <div class="pd-box pd-chart">
+          <div class="pd-head"><div><h2>Account value</h2><p id="pd-date"></p></div><span id="pd-state" class="pd-state"></span></div>
+          <svg id="pd-svg" viewBox="0 0 720 220" role="img" aria-label="Strategy and buy-and-hold value over the replay"></svg>
+          <div class="pd-legend"><span>Strategy</span><span>Buy &amp; hold</span><span id="pd-costs"></span></div>
+          <label for="pd-step">Replay position <input type="range" id="pd-step" min="0" value="0" step="1"></label>
+          <div class="pd-steps"><button type="button" id="pd-prev">Previous bar</button><button type="button" id="pd-next">Next bar</button><button type="button" id="pd-all">Go to end</button></div>
+        </div>
+        <div class="pd-box pd-ledger">
+          <div class="pd-head"><div><h2>Decision log</h2><p id="pd-log-caption"></p></div><button type="button" id="pd-export">Export CSV</button></div>
+          <label class="pd-filter"><input type="checkbox" id="pd-fills"> Show simulated fills only</label>
+          <ol id="pd-log" class="pd-events"></ol>
+        </div>
+      </div>
+<details class="pd-box pd-method pd-order">
+  <summary>Prepare a manual spot order</summary>
+  <p>Enter your own values. This is a calculator, not a recommendation or an exchange ticket. Nothing is retained on reload, sent to an exchange or submitted for you.</p>
+  <form id="pd-order">
+    <div class="pd-fields">
+      <label>Trading pair<input id="pd-pair" placeholder="e.g. BTC-USD" pattern="[A-Za-z0-9]{2,12}[-/][A-Za-z0-9]{2,12}" maxlength="25" required></label>
+      <label>Side<select id="pd-side"><option value="buy">Buy</option><option value="sell">Sell</option></select></label>
+      <label>Units<input id="pd-units" type="number" min=".000000000001" max="1000000000" step="any" required></label>
+      <label>Limit price per unit<input id="pd-limit" type="number" min=".000000000001" max="1000000000000" step="any" required></label>
+      <label>Estimated fee, bps<input id="pd-order-fee" type="number" min="0" max="500" step="any" required></label>
+      <label>Your maximum order value<input id="pd-max-order" type="number" min=".000000000001" max="10000000" step="any" required></label>
+    </div>
+    <button type="submit">Review figures</button>
+  </form>
+  <div id="pd-order-summary" class="pd-data" role="status"></div>
+  <p><small>Before you submit on your own exchange, check availability, pair, side, price, size, order minimum, fee and time-in-force. A limit order can fill partially or not at all.</small></p>
+</details>
+      <details class="pd-box pd-method"><summary>What the replay does and doesn’t measure</summary><p>Long or cash only, one position, no leverage. The first 32 bars warm up the indicators. A signal uses only data through that bar’s close. It can fill at the next recorded open, never at the signal close. Skipping is a decision, not a missing result.</p><p>Estimated fees and adverse slippage are charged per fill (10 bps = 0.10%). Buy-and-hold invests the same starting cash fraction as the strategy’s position cap and keeps the rest in cash. Open positions and buy-and-hold are valued at a modeled sale after costs. Stops and pauses use closes and may fill beyond the threshold. Bar data can’t prove that an order would have filled. The model omits market impact, taxes and downtime.</p><p>Rules compare short and long averages, recent movement and the normal size of a price move. The fixed historical example isn’t evidence of a repeatable edge. It does not reproduce either bot in the videos. No credentials, wallets or order endpoints are used.</p><p><a href="https://docs.cdp.coinbase.com/api-reference/exchange-api/rest-api/products/get-product-candles" target="_blank" rel="noopener noreferrer">Coinbase Exchange candle source</a></p></details>
+    </div>
+  </div>
+</section>
+<section id="shops" hidden><small>SHOPPING DESK</small><h1>Shopping search<span>.</span></h1><label>Product or keyword<input id="product" placeholder="e.g. refurbished laptop"></label><div id="shopslist" class="chips"></div></section>
+<section id="imports" hidden><small>BROWSER COMPANION</small><h1>Browser imports<span>.</span></h1><p>Bring visible job requirements, market notes or product details into this browser’s workspace.</p><article><h2>Chrome reader</h2><a href="marketplace-reader.zip" download>Download the extension</a><p>On desktop Chrome, unzip the download. Open chrome://extensions, enable Developer mode, choose Load unpacked and select the extracted folder. On a listing, highlight the relevant text or open the reader to capture the page. Review the text and choose Send to Marketplace. The reviewed capture is available for 15 minutes.</p></article><button id="receive">Receive from Chrome reader</button><p id="transfer" role="status"></p><label>Or import a capture file<input id="file" type="file" accept=".json,application/json"></label><div id="review"></div><div id="captures"></div></section>
+</main></div><script src="app.js"></script><script src="ocr/tesseract.min.js"></script><script src="partner.js"></script><script src="paper-engine.js"></script><script src="paper-desk.js"></script></body></html>

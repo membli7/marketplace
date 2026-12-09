@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Marketplace Reader",
+  "version": "1.1.0",
+  "description": "Review and export visible text from a job, market or shopping page.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Read this page"
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA2Q/7eQDM+7S9Q4fboPEo4Of9bwf8UwRWZbJLpFl3EesOwQ8y7ZxO4GKPaRSrCnDWQ7HcPFecmp5vapor/nyaNMxgKAD2j0DGRn1TruOGSi7GEfk6wf4s6cdL4M/i0I3IbhEx0mrIg3ZYRBwUuhWT967tr266L0EJyEjgEIFDifGeSe0qksH6CgZNRpRfpnZ+EB9W4+7Kh3rKAWPXjzoWo5D0hM6zJg+BrqwRwyXTEbWQVtfkzJV+KaCbhmSbSCi8OGtqnRap1woPZLC+mB4fuTcvXplqUwDf0kAYOkYWCjnPhtU+oebRmgZxg/VEaVYnIfGQTGd1ENjYpZKXcQbPmQIDAQAB",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "externally_connectable": {
+    "matches": [
+      "https://marketplace-buz-desk.workspace-998100.chatgpt.site/*"
+    ]
+  }
+}
